@@ -1,0 +1,5 @@
+xing.local.json
+*.zip
+/*.png
+/exam.html
+node_modules/

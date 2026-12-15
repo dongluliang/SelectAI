@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 答题设置</title>
+<style>
+  * { box-sizing: border-box; }
+  /* 工具栏弹窗按内容定宽，避免初始视口反过来限制内容宽度。 */
+  html { min-width:420px; }
+  body { margin:0 auto; width:420px; background: #f2f6f6; color: #193638; font: 14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:19px 21px; background:#103d40; color:white; position:relative; overflow:hidden; }
+  header::after { content:""; position:absolute; right:-65px; top:-55px; width:200px; height:190px; border-radius:44%; transform:rotate(32deg); border:1px solid #62d9bb66; box-shadow:0 0 0 9px #103d40,0 0 0 10px #62d9bb55,0 0 0 19px #103d40,0 0 0 20px #62d9bb44,0 0 0 29px #103d40,0 0 0 30px #62d9bb33,0 0 0 39px #103d40,0 0 0 40px #62d9bb22; }
+  svg { flex:none; background:#a2f1d6; padding:7px; border-radius:11px; }
+  h1 { margin:0; font-size:19px; letter-spacing:.5px; }
+  form { padding:14px; display:grid; grid-template-columns:minmax(0,1fr); gap:11px; }
+  section, .switch { padding:13px 15px; border:1px solid #dce6e6; border-radius:14px; background:white; box-shadow:0 2px 4px #12383505; }
+  label, summary { font-weight:600; }
+  small, p { color:#607578; font-size:12px; font-weight:400; margin:0; }
+  small { float:right; }
+  input:not([type=checkbox]),button,select { width:100%; padding:9px 11px; font:inherit; border-radius:8px; }
+  select { background:#f7fafa; border:1px solid #d7e2e2; margin:5px 0 11px; color:inherit; }
+  fieldset { padding:0; margin:0; border:0; min-width:0; }
+  input:not([type=checkbox]) { background:#f7fafa; border:1px solid #d7e2e2; margin:5px 0 11px; color:inherit; font-size:13px; }
+  section input:last-child, details input:last-child { margin-bottom:0; }
+  input::placeholder { color:#738689; }
+  #transparency { display:block; margin:8px 0 0; padding:0; border:none; accent-color:#007969; cursor:pointer; }
+  #percent { float:right; color:#007969; font-variant-numeric:tabular-nums; }
+  .preview { display:inline-block; margin-left:8px; border-radius:5px; background:repeating-linear-gradient(45deg,#dbe8e7 0 5px,#f2f6f6 5px 10px); }
+  #sample { display:block; padding:2px 7px; border-radius:5px; background:#103d40; color:white; font-size:12px; }
+  :focus-visible { outline:2px solid #15a791; outline-offset:2px; }
+  summary, .switch, button { cursor:pointer; }
+  summary { list-style:none; display:flex; gap:9px; align-items:center; }
+  summary::after { content:""; width:7px; height:7px; border:solid #527372; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); margin:-4px 3px 0 auto; }
+  details[open] summary { margin-bottom:12px; }
+  details[open] summary::after { transform:rotate(225deg); margin-top:4px; }
+  .switch { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .switch input { appearance:none; width:38px; height:22px; margin:0; padding:3px; background:#b4c4c5; border-radius:16px; cursor:pointer; flex:none; }
+  .switch input::before { content:""; display:block; width:16px; height:16px; border-radius:50%; background:white; box-shadow:0 1px 3px #0002; transition:transform .16s; }
+  .switch input:checked { background:#007969; }
+  .switch input:checked::before { transform:translateX(16px); }
+  footer { position:sticky; bottom:0; background:#f2f6f6; padding:5px 0 9px; text-align:center; }
+  button { background:#007969; color:white; border:none; font-weight:600; margin-bottom:7px; }
+  button:hover { background:#006457; }
+  output { color:#ac411e; overflow-wrap:anywhere; }
+  output:empty, output:not(:empty) + p { display:none; }
+  output.success { color:#006457; }
+  @media (min-width:520px) {
+    body { width:460px; padding:5vh 0; }
+    header { border-radius:18px; }
+    form { padding-inline:0; }
+  }
+</style>
+<header>
+  <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#103d40" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+    <path d="M7 3h10a5 5 0 0 1 5 5v6a5 5 0 0 1-5 5h-6l-6 3v-3.5A5 5 0 0 1 2 14V8a5 5 0 0 1 5-5Z"/>
+    <path d="m12 6 1.4 3.6L17 11l-3.6 1.4L12 16l-1.4-3.6L7 11l3.6-1.4Z" fill="#103d40"/>
+  </svg>
+  <h1>AI 答题设置</h1>
+</header>
+<form>
+  <section>
+    <label for="defaultModel">选中题目自动答题 <small>默认模型</small></label>
+    <select id="defaultModel">
+      <option value="xing">星辰 Xing4.1</option>
+      <option value="deepseek">DeepSeek V4 Pro</option>
+      <option value="custom">自定义模型</option>
+      <option value="off">关闭，仅使用右键菜单</option>
+    </select>
+    <p>识别到题目后，选中文字会发送给所选模型，可能产生费用。</p>
+  </section>
+  <section>
+    <label for="deepseek">DeepSeek V4 Pro <small>API Key</small></label>
+    <input id="deepseek" type="password" autocomplete="off" placeholder="输入 DeepSeek 密钥">
+    <label for="key">星辰 Xing4.1 <small>API Key</small></label>
+    <input id="key" type="password" autocomplete="off" placeholder="输入天翼 AI 开放平台密钥">
+  </section>
+  <section>
+    <details id="localSettings">
+      <summary>自定义模型 <small id="modeLabel">OpenAI 兼容接口</small></summary>
+      <label for="mode">接入方式</label>
+      <select id="mode">
+        <option value="api">OpenAI 兼容接口</option>
+        <option value="ollama">本地模型（Ollama）</option>
+      </select>
+      <fieldset id="localFields" hidden disabled>
+      <label for="localModel">模型名称</label>
+      <datalist id="installedModels"></datalist>
+      <input id="localModel" type="text" list="installedModels" placeholder="选择或输入已安装的模型名称">
+      </fieldset>
+      <fieldset id="apiFields">
+      <label for="url">接口地址</label>
+      <input id="url" type="url" placeholder="https://example.com/v1/chat/completions">
+      <label for="model">模型名称</label>
+      <input id="model" type="text" placeholder="填写服务商提供的模型 ID">
+      <label for="customKey">API Key <small>选填</small></label>
+      <input id="customKey" type="password" autocomplete="off" placeholder="无需鉴权时留空">
+      </fieldset>
+    </details>
+  </section>
+  <label class="switch"><span>解除网页右键限制<br><small>开启后将替代网站自定义右键菜单</small></span><input id="menu" type="checkbox"></label>
+  <section>
+    <label for="transparency">答题窗透明度 <span class="preview" aria-hidden="true"><span id="sample">AI 答题</span></span><span id="percent">0%</span></label>
+    <input id="transparency" type="range" min="0" max="80" step="5" value="0">
+    <p id="opacityStatus">拖动实时预览，透明度自动保存</p>
+  </section>
+  <footer>
+    <p id="lastIssue" hidden></p>
+    <button>保存其他设置</button>
+    <output aria-live="polite"></output>
+    <p>密钥仅保存在本机，清空后保存即可移除</p>
+  </footer>
+</form>
+<script src="compat.js"></script>
+<script src="options.js"></script>
+</html>
