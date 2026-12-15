@@ -1,5 +1,9 @@
 let answerPanel;
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.defaultModel) {
+    const select = answerPanel?.list.querySelector("select");
+    if (select) markDefault(select, changes.defaultModel.newValue ?? "xing");
+  }
   if (area === "local" && changes.panelTransparency && answerPanel) {
     answerPanel.section.style.opacity = 1 - (changes.panelTransparency.newValue ?? 0) / 100;
   }
@@ -237,11 +241,20 @@ function requestStream(params, onData, onEnd) {
   }
 }
 
-function setupQuestion(entry, text, apiType, list) {
+function markDefault(select, id) {
+  select.title = id === "off" ? "自动答题已关闭，仅切换本题模型" : "选择后自动保存为默认答题模型";
+  select.setAttribute("aria-label", select.title);
+  select.dataset.defaultModel = id;
+  for (const option of select.options) {
+    option.text = modelLabels[option.value] + (option.value === id ? "（默认）" : "");
+  }
+}
+
+function setupQuestion(entry, text, apiType, list, defaultModel) {
   entry.innerHTML = `
     <p class="question"></p>
     <div class="tools">
-      <select aria-label="切换模型"></select>
+      <select></select>
       <button class="compare" title="将本题发送给其他已配置模型">多模型对比</button>
     </div>
     <p class="summary" role="status"></p>
@@ -254,6 +267,7 @@ function setupQuestion(entry, text, apiType, list) {
   const cards = new Map();
   let comparing = false;
   for (const [id, label] of Object.entries(modelLabels)) select.add(new Option(label, id));
+  markDefault(select, defaultModel);
   select.value = apiType;
 
   function summarize() {
@@ -384,8 +398,16 @@ function setupQuestion(entry, text, apiType, list) {
     for (const card of cards.values()) card.node.hidden = true;
     showCard(select.value);
   }
-  select.onchange = event => {
-    if (event.isTrusted) showSingle();
+  select.onchange = async event => {
+    if (!event.isTrusted) return;
+    const id = select.value;
+    showSingle();
+    if (select.dataset.defaultModel === "off") return;
+    try {
+      await chromeCall(cb => chrome.storage.local.set({ defaultModel: id }, cb));
+    } catch {
+      summary.textContent = "本题已切换模型，但默认模型保存失败，请重试。";
+    }
   };
   compare.onclick = async event => {
     if (!event.isTrusted) return;
@@ -508,7 +530,7 @@ async function showQuestion(apiType, text, version = ++questionVersion) {
   section.style.opacity = 1 - (prefs.panelTransparency ?? 0) / 100;
   const entry = document.createElement("main");
   list.replaceChildren(entry);
-  if (text) setupQuestion(entry, text, apiType, list);
+  if (text) setupQuestion(entry, text, apiType, list, prefs.defaultModel ?? "xing");
   else {
     entry.className = "hint";
     entry.textContent = "请先选中题目，再按答题快捷键。";

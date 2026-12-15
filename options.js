@@ -1,5 +1,10 @@
 const form = document.querySelector("form");
 const defaultModel = document.getElementById("defaultModel");
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && changes.defaultModel) {
+    defaultModel.value = changes.defaultModel.newValue ?? "xing";
+  }
+});
 const key = document.getElementById("key");
 const deepseek = document.getElementById("deepseek");
 const endpoint = document.getElementById("url");

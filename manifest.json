@@ -1,6 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI 答题插件",
+  "author": "tung <dllsir@vip.qq.com>",
   "version": "2.6",
   "options_page": "options.html",
   "icons": {
